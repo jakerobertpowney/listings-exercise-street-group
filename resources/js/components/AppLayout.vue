@@ -12,9 +12,12 @@ defineProps({
         <header class="mb-8">
             <nav class="flex flex-wrap items-center justify-between gap-3 text-sm font-medium text-slate-500">
                 <Link href="/" class="transition hover:text-slate-900">Street Listings</Link>
-                <Link href="/saved-searches" class="transition hover:text-slate-900">
-                    Saved searches
-                </Link>
+                <span class="flex items-center gap-5">
+                    <Link href="/saved-searches" class="transition hover:text-slate-900">
+                        Saved searches
+                    </Link>
+                    <Link href="/alerts" class="transition hover:text-slate-900">Alerts</Link>
+                </span>
             </nav>
             <h1 class="mt-2 text-3xl font-bold tracking-tight">{{ heading }}</h1>
             <p v-if="subheading" class="mt-1 text-slate-500">{{ subheading }}</p>

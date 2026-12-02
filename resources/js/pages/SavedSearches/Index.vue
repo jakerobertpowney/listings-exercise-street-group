@@ -1,21 +1,11 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '../../components/AppLayout.vue';
-import { formatDate, formatPrice } from '../../format';
+import { describeSavedSearch, formatDate } from '../../format';
 
 defineProps({
     savedSearches: { type: Array, required: true },
 });
-
-// A null criterion means "any", so only the criteria that are set are shown.
-function criteria(savedSearch) {
-    return [
-        savedSearch.property_type_label,
-        savedSearch.region,
-        savedSearch.min_bedrooms && `${savedSearch.min_bedrooms}+ beds`,
-        savedSearch.max_price && `Up to ${formatPrice(savedSearch.max_price)}`,
-    ].filter(Boolean);
-}
 
 // The same query string the listings filter form produces, so "View listings"
 // lands on the listings page with this search applied.
@@ -49,7 +39,7 @@ function remove(savedSearch) {
             >
                 <div class="flex flex-col gap-1">
                     <span class="font-medium text-slate-900">
-                        {{ criteria(savedSearch).join(' · ') }}
+                        {{ describeSavedSearch(savedSearch) }}
                     </span>
                     <span class="text-xs text-slate-400">
                         Saved {{ formatDate(savedSearch.created_at) }}

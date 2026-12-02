@@ -77,7 +77,7 @@ class AlertGenerationTest extends TestCase
         );
     }
 
-    public function test_each_user_with_a_matching_saved_search_gets_their_own_alert(): void
+    public function test_each_user_gets_their_own_alert_linked_only_to_their_own_saved_search(): void
     {
         $first = SavedSearch::factory()->create(['max_price' => 300_000]);
         $second = SavedSearch::factory()->create(['max_price' => 300_000]);
@@ -85,8 +85,14 @@ class AlertGenerationTest extends TestCase
         Listing::factory()->live()->create(['price' => 250_000]);
 
         $this->assertDatabaseCount('alerts', 2);
-        $this->assertDatabaseHas('alerts', ['user_id' => $first->user_id]);
-        $this->assertDatabaseHas('alerts', ['user_id' => $second->user_id]);
+        $this->assertSame(
+            [$first->id],
+            Alert::query()->whereBelongsTo($first->user)->sole()->savedSearches->modelKeys(),
+        );
+        $this->assertSame(
+            [$second->id],
+            Alert::query()->whereBelongsTo($second->user)->sole()->savedSearches->modelKeys(),
+        );
     }
 
     /**
