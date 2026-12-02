@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PropertyType;
 use Database\Factories\SavedSearchFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -52,5 +53,32 @@ class SavedSearch extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Saved searches whose criteria the given listing satisfies. A null
+     * criterion matches any listing.
+     *
+     * This is the listings index filter (ListingController@index) run in the
+     * other direction: there, criteria select listings; here, a listing selects
+     * criteria. The two must agree, which SavedSearchMatchingTest checks.
+     *
+     * @param  Builder<SavedSearch>  $query
+     */
+    public function scopeMatchingListing(Builder $query, Listing $listing): void
+    {
+        $query
+            ->where(fn (Builder $q) => $q
+                ->whereNull('property_type')
+                ->orWhere('property_type', $listing->property_type))
+            ->where(fn (Builder $q) => $q
+                ->whereNull('region')
+                ->orWhere('region', $listing->branch->region))
+            ->where(fn (Builder $q) => $q
+                ->whereNull('min_bedrooms')
+                ->orWhere('min_bedrooms', '<=', $listing->bedrooms))
+            ->where(fn (Builder $q) => $q
+                ->whereNull('max_price')
+                ->orWhere('max_price', '>=', $listing->price));
     }
 }
