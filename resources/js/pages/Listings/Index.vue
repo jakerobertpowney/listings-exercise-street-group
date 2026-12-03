@@ -24,11 +24,22 @@ const form = ref({
     max_price: props.filters.max_price ?? '',
 });
 
+// A search needs an area; only the unfiltered page loads without one. The
+// server enforces this too (ListingIndexRequest). Checking here as well saves a
+// round trip and keeps the form's other fields as the user left them.
+const areaMissing = ref(false);
+
 function search() {
     // Blank fields are dropped rather than sent empty, so the URL stays clean.
     const query = Object.fromEntries(
         Object.entries(form.value).filter(([, value]) => value !== '' && value !== null),
     );
+
+    areaMissing.value = Object.keys(query).length > 0 && !query.region;
+
+    if (areaMissing.value) {
+        return;
+    }
 
     router.get('/', query, {
         preserveState: true,
@@ -55,11 +66,17 @@ const appliedFilters = computed(() =>
     ),
 );
 
-// A search with no filters would match every new listing, so it can't be saved.
-const canSaveSearch = computed(() => Object.keys(appliedFilters.value).length > 0);
+// A saved search must have an area: without one it would match new listings
+// everywhere and flood the user with alerts.
+const canSaveSearch = computed(() => Boolean(appliedFilters.value.region));
 
 const saving = ref(false);
-const saveErrors = computed(() => Object.values(usePage().props.errors ?? {}));
+
+// The local area check first, then anything the server rejected.
+const errors = computed(() => [
+    ...(areaMissing.value ? ['Choose an area to search listings.'] : []),
+    ...Object.values(usePage().props.errors ?? {}),
+]);
 
 function saveSearch() {
     router.post('/saved-searches', appliedFilters.value, {
@@ -92,7 +109,7 @@ function saveSearch() {
             <button
                 type="button"
                 :disabled="!canSaveSearch || saving"
-                :title="canSaveSearch ? null : 'Apply at least one filter to save a search'"
+                :title="canSaveSearch ? null : 'Search an area to save it'"
                 class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:border-slate-900 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-300"
                 @click="saveSearch"
             >
@@ -100,8 +117,8 @@ function saveSearch() {
             </button>
         </div>
 
-        <p v-if="saveErrors.length" class="mb-4 text-sm text-red-600" role="alert">
-            {{ saveErrors[0] }}
+        <p v-if="errors.length" class="mb-4 text-sm text-red-600" role="alert">
+            {{ errors[0] }}
         </p>
 
         <div

@@ -35,7 +35,7 @@ class SavedSearchMatchingTest extends TestCase
             ->for(Branch::factory()->create(['region' => 'Manchester']))
             ->create(['property_type' => 'flat', 'bedrooms' => 3, 'price' => 300_000]);
 
-        $savedSearch = SavedSearch::factory()->create(['max_price' => null, ...$criteria]);
+        $savedSearch = SavedSearch::factory()->create($criteria);
 
         $this->get('/?'.http_build_query($criteria))
             ->assertOk()
@@ -48,33 +48,57 @@ class SavedSearchMatchingTest extends TestCase
     }
 
     /**
+     * Every case has an area, because both a saved search and a filtered index
+     * request require one.
+     *
      * @return array<string, array{array<string, string|int>, bool}>
      */
     public static function criteria(): array
     {
+        $manchester = ['region' => 'Manchester'];
+
         return [
-            'same property type' => [['property_type' => 'flat'], true],
-            'different property type' => [['property_type' => 'detached'], false],
-            'same region' => [['region' => 'Manchester'], true],
-            'different region' => [['region' => 'Leeds'], false],
-            'fewer bedrooms wanted than the listing has' => [['min_bedrooms' => 2], true],
-            'exactly the bedrooms wanted' => [['min_bedrooms' => 3], true],
-            'more bedrooms wanted than the listing has' => [['min_bedrooms' => 4], false],
-            'priced under the maximum' => [['max_price' => 350_000], true],
-            'priced exactly at the maximum' => [['max_price' => 300_000], true],
-            'priced over the maximum' => [['max_price' => 299_999], false],
+            'same area' => [$manchester, true],
+            'different area' => [['region' => 'Leeds'], false],
+            'same property type' => [[...$manchester, 'property_type' => 'flat'], true],
+            'different property type' => [[...$manchester, 'property_type' => 'detached'], false],
+            'fewer bedrooms wanted than the listing has' => [[...$manchester, 'min_bedrooms' => 2], true],
+            'exactly the bedrooms wanted' => [[...$manchester, 'min_bedrooms' => 3], true],
+            'more bedrooms wanted than the listing has' => [[...$manchester, 'min_bedrooms' => 4], false],
+            'priced under the maximum' => [[...$manchester, 'max_price' => 350_000], true],
+            'priced exactly at the maximum' => [[...$manchester, 'max_price' => 300_000], true],
+            'priced over the maximum' => [[...$manchester, 'max_price' => 299_999], false],
             'every criterion satisfied' => [[
+                ...$manchester,
                 'property_type' => 'flat',
-                'region' => 'Manchester',
                 'min_bedrooms' => 3,
                 'max_price' => 300_000,
             ], true],
             'one criterion of several not satisfied' => [[
+                ...$manchester,
                 'property_type' => 'flat',
-                'region' => 'Manchester',
                 'min_bedrooms' => 3,
                 'max_price' => 250_000,
             ], false],
+            'right criteria in the wrong area' => [[
+                'region' => 'Leeds',
+                'property_type' => 'flat',
+                'min_bedrooms' => 3,
+                'max_price' => 300_000,
+            ], false],
         ];
+    }
+
+    /**
+     * The request has required an area since the rule came in, but rows saved
+     * before it can have none. They are left in place and simply never match,
+     * just as the index refuses a filter with no area.
+     */
+    public function test_a_saved_search_with_no_area_never_matches(): void
+    {
+        $listing = Listing::factory()->live()->create(['price' => 300_000]);
+        SavedSearch::factory()->create(['region' => null, 'max_price' => 350_000]);
+
+        $this->assertFalse(SavedSearch::query()->matchingListing($listing)->exists());
     }
 }

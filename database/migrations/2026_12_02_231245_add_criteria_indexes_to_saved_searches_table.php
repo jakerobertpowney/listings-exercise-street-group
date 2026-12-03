@@ -10,9 +10,9 @@ return new class extends Migration
     {
         Schema::table('saved_searches', function (Blueprint $table) {
             // Every listing that goes live is matched against this table
-            // (SavedSearch::matchingListing), testing each criterion as
-            // "is null, or satisfied by the listing". One index per criterion
-            // lets the database narrow on whichever is most selective.
+            // (SavedSearch::matchingListing). The region is an exact match and
+            // does most of the narrowing; the other criteria are each tested
+            // as "is null, or satisfied by the listing".
             $table->index('property_type');
             $table->index('region');
             $table->index('min_bedrooms');

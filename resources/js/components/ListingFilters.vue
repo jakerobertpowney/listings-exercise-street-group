@@ -53,7 +53,7 @@ const fieldClasses =
                 :class="fieldClasses"
                 @change="update('region', $event.target.value)"
             >
-                <option value="">Any area</option>
+                <option value="">Choose an area</option>
                 <option v-for="region in regions" :key="region" :value="region">
                     {{ region }}
                 </option>

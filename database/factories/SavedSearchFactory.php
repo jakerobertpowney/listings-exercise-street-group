@@ -14,8 +14,8 @@ class SavedSearchFactory extends Factory
     protected $model = SavedSearch::class;
 
     /**
-     * One criterion is set by default so the search is valid; tests state the
-     * criteria they care about explicitly.
+     * Only the area is set by default, as it is the one required criterion;
+     * tests state the area and any other criteria they care about explicitly.
      *
      * @return array<string, mixed>
      */
@@ -23,10 +23,10 @@ class SavedSearchFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
+            'region' => fake()->city(),
             'property_type' => null,
-            'region' => null,
             'min_bedrooms' => null,
-            'max_price' => fake()->numberBetween(120, 950) * 1000,
+            'max_price' => null,
         ];
     }
 }

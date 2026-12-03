@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
 
-            // The same four criteria as the listings index filters. A null
-            // criterion means "any"; the request guarantees at least one is set.
+            // The same four criteria as the listings index filters. The
+            // request requires a region; for the others, null means "any".
             $table->string('property_type')->nullable();
             $table->string('region')->nullable();
             $table->unsignedTinyInteger('min_bedrooms')->nullable();

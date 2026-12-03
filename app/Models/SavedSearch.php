@@ -56,8 +56,13 @@ class SavedSearch extends Model
     }
 
     /**
-     * Saved searches whose criteria the given listing satisfies. A null
-     * criterion matches any listing.
+     * Saved searches whose criteria the given listing satisfies. The area must
+     * be the listing's own; the other criteria are optional, and a null one
+     * matches any listing.
+     *
+     * A saved search with no area never matches. The request has always
+     * required one since the rule came in, so this only applies to rows saved
+     * before it.
      *
      * This is the listings index filter (ListingController@index) run in the
      * other direction: there, criteria select listings; here, a listing selects
@@ -68,12 +73,10 @@ class SavedSearch extends Model
     public function scopeMatchingListing(Builder $query, Listing $listing): void
     {
         $query
+            ->where('region', $listing->branch->region)
             ->where(fn (Builder $q) => $q
                 ->whereNull('property_type')
                 ->orWhere('property_type', $listing->property_type))
-            ->where(fn (Builder $q) => $q
-                ->whereNull('region')
-                ->orWhere('region', $listing->branch->region))
             ->where(fn (Builder $q) => $q
                 ->whereNull('min_bedrooms')
                 ->orWhere('min_bedrooms', '<=', $listing->bedrooms))

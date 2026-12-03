@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ListingStatus;
 use App\Models\Alert;
+use App\Models\Branch;
 use App\Models\Listing;
 use App\Models\SavedSearch;
 use App\Models\User;
@@ -46,8 +47,14 @@ class AlertPageTest extends TestCase
 
     public function test_an_alert_shows_its_listing_and_the_saved_searches_it_matched(): void
     {
-        $savedSearch = SavedSearch::factory()->for($this->demoUser)->create(['max_price' => 300_000]);
-        $listing = Listing::factory()->live()->create(['price' => 250_000]);
+        $savedSearch = SavedSearch::factory()->for($this->demoUser)->create([
+            'region' => 'Manchester',
+            'max_price' => 300_000,
+        ]);
+        $listing = Listing::factory()
+            ->live()
+            ->for(Branch::factory()->create(['region' => 'Manchester']))
+            ->create(['price' => 250_000]);
 
         $this->get('/alerts')
             ->assertOk()

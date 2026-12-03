@@ -93,17 +93,18 @@ class SavedSearchTest extends TestCase
     }
 
     /**
-     * A search with every criterion left as "any" would match every new
-     * listing, which is exactly the flood of alerts Support asked us to avoid.
+     * A search without an area would match new listings everywhere, which is
+     * exactly the flood of alerts Support asked us to avoid. Other filters do
+     * not make up for a missing area.
      *
      * @param  array<string, string>  $payload
      */
-    #[DataProvider('searchesWithNoFilters')]
-    public function test_a_search_with_no_filters_is_rejected(array $payload): void
+    #[DataProvider('searchesWithoutAnArea')]
+    public function test_a_search_without_an_area_is_rejected(array $payload): void
     {
         $this->post('/saved-searches', $payload)
             ->assertSessionHasErrors([
-                'criteria' => 'Choose at least one filter before saving a search.',
+                'region' => 'Choose an area before saving a search.',
             ]);
 
         $this->assertDatabaseCount('saved_searches', 0);
@@ -112,7 +113,7 @@ class SavedSearchTest extends TestCase
     /**
      * @return array<string, array{array<string, string>}>
      */
-    public static function searchesWithNoFilters(): array
+    public static function searchesWithoutAnArea(): array
     {
         return [
             'nothing sent' => [[]],
@@ -121,6 +122,11 @@ class SavedSearchTest extends TestCase
                 'region' => '',
                 'min_bedrooms' => '',
                 'max_price' => '',
+            ]],
+            'other filters set but no area' => [[
+                'property_type' => 'flat',
+                'min_bedrooms' => '2',
+                'max_price' => '300000',
             ]],
         ];
     }
@@ -144,10 +150,10 @@ class SavedSearchTest extends TestCase
     public static function invalidCriteria(): array
     {
         return [
-            'unknown property type' => [['property_type' => 'castle'], 'property_type'],
-            'region no branch covers' => [['region' => 'Atlantis'], 'region'],
-            'zero bedrooms, which is the same as any' => [['min_bedrooms' => '0'], 'min_bedrooms'],
-            'zero price, which nothing can match' => [['max_price' => '0'], 'max_price'],
+            'unknown property type' => [['region' => 'Manchester', 'property_type' => 'castle'], 'property_type'],
+            'area no branch covers' => [['region' => 'Atlantis'], 'region'],
+            'zero bedrooms, which is the same as any' => [['region' => 'Manchester', 'min_bedrooms' => '0'], 'min_bedrooms'],
+            'zero price, which nothing can match' => [['region' => 'Manchester', 'max_price' => '0'], 'max_price'],
         ];
     }
 
