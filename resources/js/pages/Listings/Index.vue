@@ -1,6 +1,6 @@
 <script setup>
-import { ref } from 'vue';
-import { Head, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { Head, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '../../components/AppLayout.vue';
 import ListingCard from '../../components/ListingCard.vue';
 import ListingFilters from '../../components/ListingFilters.vue';
@@ -45,6 +45,33 @@ function reset() {
     form.value = { property_type: '', region: '', min_bedrooms: '', max_price: '' };
     search();
 }
+
+// A saved search is made from the filters that are applied (the query string),
+// not from edits still sitting in the form, so it always matches the results
+// the user is looking at.
+const appliedFilters = computed(() =>
+    Object.fromEntries(
+        Object.entries(props.filters).filter(([, value]) => value !== '' && value !== null),
+    ),
+);
+
+// A saved search must have an area: without one it would match new listings
+// everywhere and flood the user with alerts.
+const canSaveSearch = computed(() => Boolean(appliedFilters.value.region));
+
+const saving = ref(false);
+
+// The Search button is disabled without an area (ListingFilters), but the
+// server enforces the rule too, for example on a hand-typed or shared URL.
+const errors = computed(() => Object.values(usePage().props.errors ?? {}));
+
+function saveSearch() {
+    router.post('/saved-searches', appliedFilters.value, {
+        preserveScroll: true,
+        onStart: () => (saving.value = true),
+        onFinish: () => (saving.value = false),
+    });
+}
 </script>
 
 <template>
@@ -60,9 +87,25 @@ function reset() {
             @reset="reset"
         />
 
-        <p class="mb-4 text-sm text-slate-500" aria-live="polite">
-            <span v-if="processing">Loading…</span>
-            <span v-else>{{ listings.meta.total }} listing(s) found</span>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-sm text-slate-500" aria-live="polite">
+                <span v-if="processing">Loading…</span>
+                <span v-else>{{ listings.meta.total }} listing(s) found</span>
+            </p>
+
+            <button
+                type="button"
+                :disabled="!canSaveSearch || saving"
+                :title="canSaveSearch ? null : 'Search an area to save it'"
+                class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 transition hover:border-slate-900 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-slate-300"
+                @click="saveSearch"
+            >
+                Save this search
+            </button>
+        </div>
+
+        <p v-if="errors.length" class="mb-4 text-sm text-red-600" role="alert">
+            {{ errors[0] }}
         </p>
 
         <div

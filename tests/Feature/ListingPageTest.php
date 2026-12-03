@@ -31,21 +31,22 @@ class ListingPageTest extends TestCase
 
     public function test_index_filters_by_property_type(): void
     {
-        $branch = Branch::factory()->create();
+        $branch = Branch::factory()->create(['region' => 'Manchester']);
         Listing::factory(2)->live()->for($branch)->create(['property_type' => PropertyType::Flat]);
         Listing::factory(4)->live()->for($branch)->create(['property_type' => PropertyType::Detached]);
 
-        $this->get('/?property_type=flat&per_page=100')
+        $this->get('/?region=Manchester&property_type=flat&per_page=100')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->has('listings.data', 2));
     }
 
     public function test_index_filters_by_max_price(): void
     {
-        Listing::factory()->live()->create(['price' => 200_000]);
-        Listing::factory()->live()->create(['price' => 500_000]);
+        $branch = Branch::factory()->create(['region' => 'Manchester']);
+        Listing::factory()->live()->for($branch)->create(['price' => 200_000]);
+        Listing::factory()->live()->for($branch)->create(['price' => 500_000]);
 
-        $this->get('/?max_price=300000&per_page=100')
+        $this->get('/?region=Manchester&max_price=300000&per_page=100')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->has('listings.data', 1));
     }
@@ -84,9 +85,10 @@ class ListingPageTest extends TestCase
 
     public function test_index_passes_current_filters_back_to_the_page(): void
     {
-        $this->get('/?max_price=300000&min_bedrooms=2')
+        $this->get('/?region=Manchester&max_price=300000&min_bedrooms=2')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('filters.region', 'Manchester')
                 ->where('filters.max_price', '300000')
                 ->where('filters.min_bedrooms', '2')
             );
@@ -99,6 +101,32 @@ class ListingPageTest extends TestCase
         $this->get('/?max_price=&min_bedrooms=&property_type=&region=')
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page->has('listings.data', 2));
+    }
+
+    /**
+     * The page loads unfiltered without an area, but a search needs one. This
+     * keeps the filters in step with saved searches, which always have an area.
+     *
+     * @param  array<string, string>  $filters
+     */
+    #[DataProvider('filtersWithoutAnArea')]
+    public function test_index_rejects_a_search_without_an_area(array $filters): void
+    {
+        $this->get('/?'.http_build_query($filters))
+            ->assertSessionHasErrors(['region' => 'Choose an area to search listings.']);
+    }
+
+    /**
+     * @return array<string, array{array<string, string>}>
+     */
+    public static function filtersWithoutAnArea(): array
+    {
+        return [
+            'property type only' => [['property_type' => 'flat']],
+            'max price only' => [['max_price' => '300000']],
+            'min bedrooms only' => [['min_bedrooms' => '2']],
+            'other filters with a blank area' => [['region' => '', 'max_price' => '300000']],
+        ];
     }
 
     public function test_index_rejects_an_invalid_property_type(): void

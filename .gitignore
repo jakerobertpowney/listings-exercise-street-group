@@ -7,6 +7,8 @@
 .phpunit.result.cache
 /.codex
 /.cursor/
+/.claude/skills
+/.junie
 /.idea
 /.nova
 /.phpunit.cache
