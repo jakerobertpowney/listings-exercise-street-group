@@ -24,22 +24,11 @@ const form = ref({
     max_price: props.filters.max_price ?? '',
 });
 
-// A search needs an area; only the unfiltered page loads without one. The
-// server enforces this too (ListingIndexRequest). Checking here as well saves a
-// round trip and keeps the form's other fields as the user left them.
-const areaMissing = ref(false);
-
 function search() {
     // Blank fields are dropped rather than sent empty, so the URL stays clean.
     const query = Object.fromEntries(
         Object.entries(form.value).filter(([, value]) => value !== '' && value !== null),
     );
-
-    areaMissing.value = Object.keys(query).length > 0 && !query.region;
-
-    if (areaMissing.value) {
-        return;
-    }
 
     router.get('/', query, {
         preserveState: true,
@@ -72,11 +61,9 @@ const canSaveSearch = computed(() => Boolean(appliedFilters.value.region));
 
 const saving = ref(false);
 
-// The local area check first, then anything the server rejected.
-const errors = computed(() => [
-    ...(areaMissing.value ? ['Choose an area to search listings.'] : []),
-    ...Object.values(usePage().props.errors ?? {}),
-]);
+// The Search button is disabled without an area (ListingFilters), but the
+// server enforces the rule too, for example on a hand-typed or shared URL.
+const errors = computed(() => Object.values(usePage().props.errors ?? {}));
 
 function saveSearch() {
     router.post('/saved-searches', appliedFilters.value, {

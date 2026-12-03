@@ -88,10 +88,15 @@ const fieldClasses =
             />
         </div>
 
+        <!--
+            A search needs an area, so the button stays disabled until one is
+            chosen. A disabled submit button also stops Enter submitting the form.
+        -->
         <button
             type="submit"
-            :disabled="processing"
-            class="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-slate-700 disabled:opacity-50"
+            :disabled="processing || !modelValue.region"
+            :title="modelValue.region ? null : 'Choose an area to search'"
+            class="rounded-lg bg-slate-900 px-5 py-2 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-slate-900"
         >
             Search
         </button>
